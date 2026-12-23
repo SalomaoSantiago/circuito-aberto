@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Laboratório de Circuitos CC — v0.2</title>
+
+<style>
+:root {
+    color-scheme: light;
+    --background: #f3f5f7;
+    --surface: #ffffff;
+    --primary: #173c50;
+    --text: #172630;
+    --muted: #526675;
+    --border: #d7e0e5;
+    --success: #216345;
+    --error: #a12e35;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: var(--text);
+    background: var(--background);
+    font: 15px/1.6 system-ui, sans-serif;
+}
+
+header {
+    padding: 32px 24px;
+    color: white;
+    background: var(--primary);
+}
+
+header > div {
+    max-width: 1120px;
+    margin: auto;
+}
+
+h1 {
+    font-size: clamp(24px, 5vw, 36px);
+    line-height: 1.2;
+    margin: 0 0 10px;
+}
+
+h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+h3 {
+    font-size: 16px;
+    margin-top: 12px;
+}
+
+p {
+    margin: 8px 0 14px;
+}
+
+main {
+    max-width: 1120px;
+    margin: 24px auto;
+    padding: 0 16px;
+    display: grid;
+    gap: 18px;
+}
+
+section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+}
+
+label {
+    font-weight: 600;
+}
+
+input,
+select,
+button {
+    font: inherit;
+    border-radius: 6px;
+    padding: 9px 12px;
+    border: 1px solid #a7b6c0;
+}
+
+input,
+select {
+    color: var(--text);
+    background: white;
+}
+
+button {
+    cursor: pointer;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+    font-weight: 600;
+}
+
+button:hover {
+    filter: brightness(1.12);
+}
+
+button.secondary {
+    background: white;
+    color: var(--primary);
+}
+
+button.remove {
+    color: var(--error);
+    background: white;
+    border-color: #dfb9bd;
+    padding: 7px 10px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+    outline: 3px solid #e1a72d;
+    outline-offset: 3px;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.spacing {
+    margin-top: 16px;
+}
+
+.muted,
+small {
+    color: var(--muted);
+}
+
+#nodes {
+    width: min(100%, 620px);
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+th {
+    background: #edf2f5;
+    font-size: 13px;
+}
+
+td input,
+td select {
+    width: 100%;
+    min-width: 85px;
+}
+
+td:nth-child(5) input {
+    min-width: 115px;
+}
+
+.status {
+    padding: 12px 14px;
+    border-radius: 7px;
+    color: var(--primary);
+    background: #eaf2f6;
+}
+
+.status.success {
+    color: var(--success);
+    background: #e8f5ed;
+}
+
+.status.error {
+    color: var(--error);
+    background: #fcebed;
+}
+
+.result-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 22px;
+}
+
+.test-pass {
+    color: var(--success);
+}
+
+.test-fail {
+    color: var(--error);
+}
+
+#test-list li {
+    margin: 6px 0;
+}
+
+.formula {
+    background: #edf2f5;
+    border-left: 3px solid var(--primary);
+    padding: 12px 15px;
+    margin: 12px 0;
+    overflow-x: auto;
+    font-family: ui-monospace, monospace;
+}
+
+details {
+    margin-top: 14px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 15px 0 25px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    header {
+        padding: 24px 16px;
+    }
+
+    section {
+        padding: 16px;
+    }
+
+    .result-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>Laboratório de Circuitos CC</h1>
+        <p>
+            Simulador educacional de circuitos lineares
+            em corrente contínua — revisão 0.2.
+        </p>
+    </div>
+</header>
+
+<main>
+
+    <section>
+        <h2>1. Definição do circuito</h2>
+
+        <div class="bar">
+            <label for="example">Exemplo:</label>
+            <select id="example"></select>
+
+            <button
+                type="button"
+                class="secondary"
+                id="load-example">
+                Carregar exemplo
+            </button>
+
+            <button
+                type="button"
+                class="secondary"
+                id="clear">
+                Limpar circuito
+            </button>
+        </div>
+
+        <div class="spacing">
+            <label for="nodes">
+                Nós do circuito
+            </label>
+
+            <p class="muted">
+                Separe os nomes por espaços. O nó 0 representa
+                obrigatoriamente o terra de referência.
+            </p>
+
+            <input
+                id="nodes"
+                type="text"
+                placeholder="0 A B"
+                spellcheck="false"
+                autocomplete="off"
+                aria-describedby="node-help">
+
+            <p id="node-help">
+                <small>
+                    Utilize letras, números, hífens ou sublinhados.
+                    Os nomes distinguem maiúsculas de minúsculas.
+                </small>
+            </p>
+        </div>
+    </section>
+
+    <section>
+        <h2>2. Componentes</h2>
+
+        <p class="muted">
+            Adicione os componentes e informe seus terminais.
+            A tensão será calculada de A para B.
+            O sentido positivo da corrente também será de A para B.
+        </p>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Componente</th>
+                        <th>Nó A (+)</th>
+                        <th>Nó B (−)</th>
+                        <th>Valor SI</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+
+                <tbody id="components"></tbody>
+            </table>
+        </div>
+
+        <div class="bar spacing">
+            <button
+                type="button"
+                class="secondary"
+                id="add-component">
+                + Componente
+            </button>
+
+            <button
+                type="button"
+                id="simulate">
+                Simular circuito
+            </button>
+        </div>
+
+        <p>
+            <small>
+                Unidades: resistência em Ω, tensão em V e corrente em A.
+                Aceita ponto ou vírgula decimal e notação científica.
+                Exemplo: 2 mA = 0,002 A ou 2e-3.
+            </small>
+        </p>
+    </section>
+
+    <section>
+        <h2>3. Resultados da simulação</h2>
+
+        <div
+            id="status"
+            class="status"
+            role="status"
+            aria-live="polite">
+            Defina um circuito para iniciar a simulação.
+        </div>
+
+        <div id="results" hidden>
+            <div class="result-grid spacing">
+
+                <div>
+                    <h3>Tensões nodais</h3>
+
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nó</th>
+                                    <th>Tensão (V)</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="voltages"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h3>Grandezas por componente</h3>
+
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tensão (V)</th>
+                                    <th>Corrente (A)</th>
+                                    <th>Potência (W)</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="currents"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <div
+                id="power-balance"
+                class="status spacing">
+            </div>
+
+            <p>
+                <small>
+                    Potência positiva = potência absorvida.
+                    Potência negativa = potência fornecida.
+                    Corrente negativa indica sentido contrário
+                    ao adotado no componente.
+                </small>
+            </p>
+        </div>
+    </section>
+
+    <section>
+        <h2>4. Testes numéricos</h2>
+
+        <p>
+            Execute a suíte para conferir os resultados calculados
+            contra valores teóricos e verificar a rejeição de
+            circuitos inválidos.
+        </p>
+
+        <button type="button" id="run-tests">
+            Executar todos os testes
+        </button>
+
+        <p
+            id="test-status"
+            class="status spacing"
+            role="status"
+            aria-live="polite">
+            Testes ainda não executados nesta sessão.
+        </p>
+
+        <ol id="test-list"></ol>
+
+        <small>
+            Os testes utilizam o mesmo núcleo matemático
+            empregado pelo editor de circuitos.
+        </small>
+    </section>
+
+    <section>
+        <h2>5. Fundamentos e documentação</h2>
+
+        <h3>Lei de Ohm</h3>
+
+        <div class="formula">V = R × I</div>
+
+        <p>
+            Para um resistor ideal, a corrente é obtida pela
+            diferença de potencial entre seus terminais
+            dividida pela resistência.
+        </p>
+
+        <h3>Lei das correntes de Kirchhoff</h3>
+
+        <div class="formula">Σ I = 0</div>
+
+        <p>
+            Em cada nó, a soma algébrica das correntes
+            que entram e saem deve ser igual a zero.
+        </p>
+
+        <h3>Análise nodal modificada (MNA)</h3>
+
+        <div class="formula">
+            [ G  B ] [ V ] = [ J ]<br>
+            [ C  D ] [ I ]   [ E ]
+        </div>
+
+        <p>
+            O método reúne as equações nodais do circuito
+            e acrescenta uma incógnita de corrente para cada
+            fonte ideal de tensão.
+        </p>
+
+        <ul>
+            <li>G: matriz de condutâncias dos resistores.</li>
+            <li>B e C: conexões das fontes de tensão.</li>
+            <li>D: bloco nulo para fontes ideais independentes.</li>
+            <li>V: tensões dos nós não terra.</li>
+            <li>I: correntes das fontes ideais de tensão.</li>
+            <li>J: injeções de corrente nos nós.</li>
+            <li>E: tensões prescritas pelas fontes.</li>
+        </ul>
+
+        <p>
+            O sistema linear é resolvido por eliminação de Gauss,
+            com normalização das linhas, pivoteamento parcial
+            e verificação dos resíduos numéricos.
+        </p>
+
+        <h3>Potência elétrica</h3>
+
+        <div class="formula">P = (V(A) − V(B)) × I</div>
+
+        <p>
+            Para um circuito ideal corretamente resolvido,
+            a soma algébrica das potências dos componentes
+            será aproximadamente zero.
+        </p>
+
+        <details open>
+            <summary>Premissas e limitações</summary>
+
+            <ul>
+                <li>Simulação em regime permanente CC.</li>
+                <li>
+                    Resistores e fontes independentes
+                    considerados ideais.
+                </li>
+                <li>Resistências estritamente positivas.</li>
+                <li>Fontes admitem valores negativos ou nulos.</li>
+                <li>Limite de 80 nós não terra e 200 componentes.</li>
+                <li>
+                    Todo nó deve ter um caminho que determine
+                    seu potencial em relação ao terra.
+                    Uma fonte ideal de corrente, isoladamente,
+                    não determina essa diferença de potencial.
+                </li>
+                <li>
+                    Fontes de tensão redundantes ou conflitantes
+                    podem resultar em um sistema singular.
+                    Esta revisão não diferencia todas as causas
+                    possíveis de singularidade.
+                </li>
+                <li>
+                    Conexões com ambos os terminais no mesmo
+                    nó são rejeitadas nesta revisão.
+                </li>
+                <li>
+                    Não contempla capacitores, indutores,
+                    semicondutores, fontes dependentes,
+                    análise CA ou transitórios.
+                </li>
+                <li>
+                    Contrastes extremos entre valores elétricos
+podem produzir perda de precisão ou rejeição
+numérica. Esta revisão verifica a KCL e as
+restrições de tensão nas grandezas dos componentes,
+além do balanço de potência. Essas verificações
+não certificam todos os resultados.
+                </li>
+                <li>
+                    Editor baseado em tabelas, sem editor
+                    esquemático gráfico.
+                </li>
+                <li>
+                    A página não armazena projetos. Ao recarregar,
+                    as alterações realizadas serão descartadas.
+                </li>
+                <li>
+                    Ferramenta educacional, não destinada a
+                    dimensionamento, proteção ou validação
+                    de instalações elétricas reais.
+                </li>
+            </ul>
+        </details>
+
+        <details>
+            <summary>Independência e funcionamento offline</summary>
+
+            <p>
+                Projeto educacional independente.
+                O código-fonte está contido integralmente
+                neste documento HTML.
+            </p>
+
+            <p>
+                Não utiliza dependências externas,
+                requisições de rede, telemetria,
+                credenciais ou armazenamento remoto.
+            </p>
+
+            <p>
+                Não há decisão de licenciamento
+                estabelecida nesta revisão.
+            </p>
+        </details>
+    </section>
+
+    <footer>
+        Laboratório de Circuitos CC — revisão 0.2
+        · Projeto educacional independente
+    </footer>
+
+</main>
+
+<script>
+"use strict";
+
+/* ==========================================================
+   NÚCLEO MATEMÁTICO
+   Análise nodal modificada (MNA)
+   ========================================================== */
+
+function solveCircuit(nodes, branches) {
+
+    function fail(message) {
+        throw new Error(message);
+    }
+
+    /* Validação das entradas */
+
+    if (
+        !Array.isArray(nodes) ||
+        nodes.length === 0 ||
+        nodes.some(function (n) {
+            return (
+                typeof n !== "string" ||
+                !/^[A-Za-z0-9_-]+$/.test(n)
+            );
+        })
+    ) {
+        fail("Informe nomes de nós válidos.");
+    }
+
+    if (new Set(nodes).size !== nodes.length) {
+        fail("Existem nomes de nós repetidos.");
+    }
+
+    if (!nodes.includes("0")) {
+        fail("Falta o nó de referência: terra 0.");
+    }
+
+    if (!Array.isArray(branches) || branches.length === 0) {
+        fail("Adicione pelo menos um componente.");
+    }
+
+    if (nodes.length > 81 || branches.length > 200) {
+        fail(
+            "Limite excedido: 80 nós não terra " +
+            "e 200 componentes."
+        );
+    }
+
+    const nodeNames = new Set(nodes);
+    const componentIDs = new Set();
+    const adjacency = new Map();
+
+    for (const node of nodes) {
+        adjacency.set(node, []);
+    }
+
+    for (const branch of branches) {
+
+        if (
+            !branch ||
+            typeof branch.id !== "string" ||
+            !branch.id.trim() ||
+            componentIDs.has(branch.id)
+        ) {
+            fail(
+                "Identificador de componente " +
+                "vazio ou repetido."
+            );
+        }
+
+        componentIDs.add(branch.id);
+
+        if (!["R", "V", "I"].includes(branch.type)) {
+            fail(branch.id + ": tipo inválido.");
+        }
+
+        if (
+            !nodeNames.has(branch.a) ||
+            !nodeNames.has(branch.b)
+        ) {
+            fail(
+                branch.id +
+                ": terminal aponta para um nó inexistente."
+            );
+        }
+
+        if (branch.a === branch.b) {
+            fail(
+                branch.id +
+                ": terminais conectados ao mesmo nó."
+            );
+        }
+
+        if (!Number.isFinite(branch.value)) {
+            fail(
+                branch.id +
+                ": valor numérico inválido."
+            );
+        }
+
+        if (
+            branch.type === "R" &&
+            branch.value <= 0
+        ) {
+            fail(
+                branch.id +
+                ": a resistência deve ser positiva."
+            );
+        }
+
+        /*
+         * Resistores e fontes ideais de tensão estabelecem
+         * relações entre os potenciais de seus terminais.
+         *
+         * Uma fonte ideal de corrente não fixa, por si só,
+         * a diferença de potencial entre dois nós.
+         */
+
+        if (branch.type !== "I") {
+            adjacency.get(branch.a).push(branch.b);
+            adjacency.get(branch.b).push(branch.a);
+        }
+    }
+
+    /* Identificação de nós flutuantes */
+
+    const visited = new Set(["0"]);
+    const queue = ["0"];
+
+    for (let i = 0; i < queue.length; i++) {
+
+        const node = queue[i];
+
+        for (const neighbor of adjacency.get(node)) {
+            if (!visited.has(neighbor)) {
+                visited.add(neighbor);
+                queue.push(neighbor);
+            }
+        }
+    }
+
+    const floating = nodes.filter(function (node) {
+        return !visited.has(node);
+    });
+
+    if (floating.length > 0) {
+        fail(
+            "Potencial indefinido: nó(s) flutuante(s): " +
+            floating.join(", ") +
+            ". É necessário um caminho até o terra " +
+            "por resistores ou fontes de tensão. " +
+            "Verifique fontes de corrente isoladas."
+        );
+    }
+
+    /* Organização das incógnitas */
+
+    const nonGroundNodes = nodes.filter(function (node) {
+        return node !== "0";
+    });
+
+    const nodeIndex = new Map(
+        nonGroundNodes.map(function (node, index) {
+            return [node, index];
+        })
+    );
+
+    const voltageSources = branches.filter(function (branch) {
+        return branch.type === "V";
+    });
+
+    const nodeCount = nonGroundNodes.length;
+    const dimension = nodeCount + voltageSources.length;
+
+    const matrix = Array.from(
+        { length: dimension },
+        function () {
+            return Array(dimension).fill(0);
+        }
+    );
+
+        const rhs = Array(dimension).fill(0);
+    const currentTerms = Array.from(
+        { length: nodeCount }, () => []
+    );
+
+    // Soma compensada de Neumaier; preserva parcelas pequenas.
+    function compensatedSum(values) {
+        let sum = 0;
+        let correction = 0;
+
+        for (const value of values) {
+            const next = sum + value;
+            correction += Math.abs(sum) >= Math.abs(value)
+                ? (sum - next) + value
+                : (value - next) + sum;
+            sum = next;
+        }
+
+        return sum + correction;
+    }
+
+    function stamp(row, column, value) {
+        if (
+            row !== undefined &&
+            column !== undefined
+        ) {
+            matrix[row][column] += value;
+        }
+    }
+
+    /* Montagem do sistema linear MNA */
+
+    let sourceIndex = nodeCount;
+
+    for (const branch of branches) {
+
+        const a = nodeIndex.get(branch.a);
+        const b = nodeIndex.get(branch.b);
+
+        if (branch.type === "R") {
+
+            const conductance = 1 / branch.value;
+
+            stamp(a, a, conductance);
+            stamp(b, b, conductance);
+            stamp(a, b, -conductance);
+            stamp(b, a, -conductance);
+
+        } else if (branch.type === "I") {
+
+            /*
+             * Corrente positiva de A para B.
+             * Sai do nó A e entra no nó B.
+             */
+
+            if (a !== undefined) {
+                currentTerms[a].push(-branch.value);
+            }
+
+            if (b !== undefined) {
+                currentTerms[b].push(branch.value);
+            }
+        } else if (branch.type === "V") {
+
+            /*
+             * Corrente adicional de A para B.
+             * V(A) - V(B) = tensão especificada.
+             */
+
+            stamp(a, sourceIndex, 1);
+            stamp(b, sourceIndex, -1);
+
+            stamp(sourceIndex, a, 1);
+            stamp(sourceIndex, b, -1);
+
+            rhs[sourceIndex] = branch.value;
+
+            sourceIndex++;
+        }
+    }
+
+    for (let i = 0; i < nodeCount; i++) {
+        rhs[i] = compensatedSum(currentTerms[i]);
+    }
+
+    if (
+        matrix.some(function (row) {
+            return row.some(function (value) {
+                return !Number.isFinite(value);
+            });
+        }) ||
+        rhs.some(function (value) {
+            return !Number.isFinite(value);
+        })
+    ) {
+        fail(
+            "Os valores excedem o intervalo numérico."
+        );
+    }
+
+    /*
+     * Eliminação de Gauss.
+     * Cada linha é normalizada antes do pivoteamento.
+     */
+
+    const augmented = matrix.map(function (row, i) {
+
+        const scale = Math.max.apply(
+            null,
+            row.map(Math.abs)
+        );
+
+        if (!scale) {
+            fail(
+                "Equação sem referência: sistema singular."
+            );
+        }
+
+        return [
+            ...row.map(function (value) {
+                return value / scale;
+            }),
+            rhs[i] / scale
+        ];
+    });
+
+    const pivotTolerance = 1e-12;
+
+    for (let column = 0; column < dimension; column++) {
+
+        let pivotRow = column;
+
+        for (
+            let row = column + 1;
+            row < dimension;
+            row++
+        ) {
+            if (
+                Math.abs(augmented[row][column]) >
+                Math.abs(augmented[pivotRow][column])
+            ) {
+                pivotRow = row;
+            }
+        }
+
+        const pivotMagnitude = Math.abs(
+            augmented[pivotRow][column]
+        );
+
+        if (
+            !Number.isFinite(pivotMagnitude) ||
+            pivotMagnitude < pivotTolerance
+        ) {
+            fail(
+                "Sistema singular ou numericamente mal condicionado. " +
+                "O pivô é nulo, não finito ou inferior ao limiar. " +
+                "Pode haver fontes redundantes, conflitantes ou " +
+                "uma solução única que este método não consegue " +
+                "determinar com confiança. Resultado não exibido."
+            );
+        }
+
+        [
+            augmented[column],
+            augmented[pivotRow]
+        ] = [
+            augmented[pivotRow],
+            augmented[column]
+        ];
+
+        const pivot = augmented[column][column];
+
+        for (
+            let j = column;
+            j <= dimension;
+            j++
+        ) {
+            augmented[column][j] /= pivot;
+        }
+
+        for (
+            let row = column + 1;
+            row < dimension;
+            row++
+        ) {
+
+            const factor = augmented[row][column];
+
+            augmented[row][column] = 0;
+
+            for (
+                let j = column + 1;
+                j <= dimension;
+                j++
+            ) {
+                augmented[row][j] -= (
+                    factor * augmented[column][j]
+                );
+            }
+        }
+    }
+
+    /* Substituição retroativa */
+
+    const solution = Array(dimension).fill(0);
+
+    for (let i = dimension - 1; i >= 0; i--) {
+
+        solution[i] = augmented[i][dimension];
+
+        for (let j = i + 1; j < dimension; j++) {
+            solution[i] -= (
+                augmented[i][j] * solution[j]
+            );
+        }
+    }
+
+    if (
+        solution.some(function (value) {
+            return !Number.isFinite(value);
+        })
+    ) {
+        fail("Resultado numérico não finito.");
+    }
+
+    /* Verificação do resíduo A × x - b */
+
+    for (let i = 0; i < dimension; i++) {
+
+        const terms = matrix[i].map(
+            function (value, j) {
+                return value * solution[j];
+            }
+        );
+
+        const residual = (
+            terms.reduce(function (sum, value) {
+                return sum + value;
+            }, 0) - rhs[i]
+        );
+
+        const scale = terms.reduce(
+            function (sum, value) {
+                return sum + Math.abs(value);
+            },
+            Math.abs(rhs[i])
+        );
+
+        if (
+            !Number.isFinite(scale) ||
+            !Number.isFinite(residual) ||
+            Math.abs(residual) >
+                1e-9 * Math.max(scale, 1e-15)
+        ) {
+            fail(
+                "Resíduo numérico excessivo. " +
+                "Revise a escala dos valores informados."
+            );
+        }
+    }
+
+    /* Tensões nodais */
+
+    const voltages = Object.fromEntries([
+        ["0", 0],
+        ...nonGroundNodes.map(function (node, i) {
+            return [node, solution[i]];
+        })
+    ]);
+
+    /* Correntes e potências por componente */
+
+    let voltageSourceCurrentIndex = nodeCount;
+
+    const results = branches.map(function (branch) {
+
+        const voltage = (
+            voltages[branch.a] -
+            voltages[branch.b]
+        );
+
+        let current;
+
+        if (branch.type === "R") {
+            current = voltage / branch.value;
+
+        } else if (branch.type === "I") {
+            current = branch.value;
+
+        } else {
+            current = solution[
+                voltageSourceCurrentIndex++
+            ];
+        }
+
+        return {
+            ...branch,
+            voltage: voltage,
+            current: current,
+            power: voltage * current
+        };
+    });
+
+    // Verificações independentes sobre as grandezas exibidas.
+    const relativeTolerance = 1e-8;
+    const nodeCurrents = new Map(
+        nodes.map(node => [node, []])
+    );
+
+    function checkBalance(values, label) {
+        const total = compensatedSum(values);
+        const scale = values.reduce(
+            (max, value) => Math.max(max, Math.abs(value)), 0
+        );
+
+        if (
+            !Number.isFinite(total) ||
+            !Number.isFinite(scale) ||
+            (scale === 0 ? total !== 0
+                         : Math.abs(total) / scale > relativeTolerance)
+        ) {
+            fail("Precisão insuficiente: " + label +
+                 ". Resultado não exibido.");
+        }
+
+        return total;
+    }
+
+    for (const branch of results) {
+        if (![branch.voltage, branch.current, branch.power]
+                .every(Number.isFinite)) {
+            fail("Corrente ou potência fora do intervalo numérico.");
+        }
+
+        if (
+            (branch.type === "R" && branch.voltage !== 0 &&
+             branch.current === 0) ||
+            (branch.voltage !== 0 && branch.current !== 0 &&
+             branch.power === 0)
+        ) {
+            fail("Precisão insuficiente: grandeza não nula " +
+                 "arredondada para zero. Resultado não exibido.");
+        }
+
+        if (branch.type === "V") {
+            const scale = Math.max(
+                Math.abs(branch.voltage), Math.abs(branch.value)
+            );
+
+            if (scale > 0 &&
+                Math.abs(branch.voltage / scale -
+                         branch.value / scale) > relativeTolerance) {
+                fail("Precisão insuficiente: restrição de tensão em " +
+                     branch.id + ". Resultado não exibido.");
+            }
+        }
+
+        nodeCurrents.get(branch.a).push(branch.current);
+        nodeCurrents.get(branch.b).push(-branch.current);
+    }
+
+    for (const [node, currents] of nodeCurrents) {
+        checkBalance(currents, "KCL no nó " + node);
+    }
+
+    const totalPower = checkBalance(
+        results.map(branch => branch.power), "balanço de potência"
+    );
+    return {
+        voltages: voltages,
+        branches: results,
+        totalPower: totalPower
+    };
+}
+
+
+/* ==========================================================
+   EXEMPLOS DE CIRCUITOS
+   ========================================================== */
+
+const EXAMPLES = {
+
+    "Lei de Ohm": {
+        nodes: ["0", "A"],
+        branches: [
+            {
+                id: "V1",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 12
+            },
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "0",
+                value: 6
+            }
+        ]
+    },
+
+    "Resistores em série": {
+        nodes: ["0", "A", "B"],
+        branches: [
+            {
+                id: "V1",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 12
+            },
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "B",
+                value: 2
+            },
+            {
+                id: "R2",
+                type: "R",
+                a: "B",
+                b: "0",
+                value: 4
+            }
+        ]
+    },
+
+    "Resistores em paralelo": {
+        nodes: ["0", "A"],
+        branches: [
+            {
+                id: "V1",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 12
+            },
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "0",
+                value: 6
+            },
+            {
+                id: "R2",
+                type: "R",
+                a: "A",
+                b: "0",
+                value: 3
+            }
+        ]
+    },
+
+    "Divisor de tensão": {
+        nodes: ["0", "A", "B"],
+        branches: [
+            {
+                id: "V1",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 9
+            },
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "B",
+                value: 1000
+            },
+            {
+                id: "R2",
+                type: "R",
+                a: "B",
+                b: "0",
+                value: 2000
+            }
+        ]
+    },
+
+    "Fonte de corrente": {
+        nodes: ["0", "A"],
+        branches: [
+            {
+                id: "I1",
+                type: "I",
+                a: "0",
+                b: "A",
+                value: 0.002
+            },
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "0",
+                value: 1000
+            }
+        ]
+    },
+
+    "Inválido: circuito flutuante": {
+        nodes: ["0", "A", "B"],
+        branches: [
+            {
+                id: "R1",
+                type: "R",
+                a: "A",
+                b: "B",
+                value: 100
+            }
+        ]
+    },
+
+    "Inválido: fontes conflitantes": {
+        nodes: ["0", "A"],
+        branches: [
+            {
+                id: "V1",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 5
+            },
+            {
+                id: "V2",
+                type: "V",
+                a: "A",
+                b: "0",
+                value: 10
+            }
+        ]
+    }
+};
+
+
+/* ==========================================================
+   SUÍTE DE TESTES
+   ========================================================== */
+
+function runNumericalTests() {
+
+    const results = [];
+
+    function test(name, callback) {
+        try {
+            callback();
+
+            results.push({
+                name: name,
+                passed: true
+            });
+
+        } catch (error) {
+
+            results.push({
+                name: name,
+                passed: false,
+                error: error.message
+            });
+        }
+    }
+
+    function near(actual, expected) {
+
+        const tolerance = (
+            1e-12 + 1e-9 * Math.abs(expected)
+        );
+
+        if (
+            !Number.isFinite(actual) ||
+            Math.abs(actual - expected) > tolerance
+        ) {
+            throw new Error(
+                "Esperado: " + expected +
+                "; calculado: " + actual
+            );
+        }
+    }
+
+    function example(name) {
+
+        const circuit = EXAMPLES[name];
+
+        return solveCircuit(
+            circuit.nodes,
+            circuit.branches
+        );
+    }
+
+    function branch(id, type, a, b, value) {
+        return {
+            id: id,
+            type: type,
+            a: a,
+            b: b,
+            value: value
+        };
+    }
+
+    function expectError(nodes, branches, pattern) {
+
+        let rejected = false;
+
+        try {
+            solveCircuit(nodes, branches);
+
+        } catch (error) {
+
+            if (!pattern.test(error.message)) {
+                throw error;
+            }
+
+            rejected = true;
+        }
+
+        if (!rejected) {
+            throw new Error(
+                "O circuito inválido foi aceito."
+            );
+        }
+    }
+
+    test("Lei de Ohm: 12 V / 6 Ω = 2 A", function () {
+
+        const result = example("Lei de Ohm");
+
+        near(result.voltages.A, 12);
+        near(result.branches[1].current, 2);
+        near(result.branches[1].power, 24);
+        near(result.branches[0].current, -2);
+        near(result.branches[0].power, -24);
+        near(result.totalPower, 0);
+    });
+
+    test("Série: corrente de 2 A e nó B de 8 V", function () {
+
+        const result = example("Resistores em série");
+
+        near(result.voltages.B, 8);
+        near(result.branches[1].current, 2);
+        near(result.branches[2].current, 2);
+        near(result.branches[1].power, 8);
+        near(result.branches[2].power, 16);
+        near(result.totalPower, 0);
+    });
+
+    test("Paralelo: correntes de 2 A e 4 A", function () {
+
+        const result = example("Resistores em paralelo");
+
+        near(result.branches[1].current, 2);
+        near(result.branches[2].current, 4);
+        near(result.branches[0].current, -6);
+        near(result.totalPower, 0);
+    });
+
+    test("Divisor de tensão: 6 V e 3 mA", function () {
+
+        const result = example("Divisor de tensão");
+
+        near(result.voltages.A, 9);
+        near(result.voltages.B, 6);
+        near(result.branches[1].current, 0.003);
+        near(result.branches[2].current, 0.003);
+        near(result.totalPower, 0);
+    });
+
+    test("Fonte de corrente: 2 mA em 1 kΩ", function () {
+
+        const result = example("Fonte de corrente");
+
+        near(result.voltages.A, 2);
+        near(result.branches[1].current, 0.002);
+        near(result.branches[1].power, 0.004);
+        near(result.branches[0].power, -0.004);
+        near(result.totalPower, 0);
+    });
+
+    test("Fonte de tensão negativa", function () {
+
+        const result = solveCircuit(
+            ["0", "A"],
+            [
+                branch("V1", "V", "A", "0", -10),
+                branch("R1", "R", "A", "0", 5)
+            ]
+        );
+
+        near(result.voltages.A, -10);
+        near(result.branches[1].current, -2);
+        near(result.branches[1].power, 20);
+        near(result.totalPower, 0);
+    });
+
+    test("Fonte de tensão de 0 V", function () {
+
+        const result = solveCircuit(
+            ["0", "A"],
+            [
+                branch("V1", "V", "A", "0", 0),
+                branch("I1", "I", "0", "A", 1)
+            ]
+        );
+
+        near(result.voltages.A, 0);
+        near(result.branches[0].current, 1);
+        near(result.totalPower, 0);
+    });
+
+    test("Rejeitar circuito sem terra", function () {
+
+        expectError(
+            ["A", "B"],
+            [branch("R1", "R", "A", "B", 1)],
+            /terra/
+        );
+    });
+
+    test("Rejeitar nós flutuantes", function () {
+
+        expectError(
+            ["0", "A", "B"],
+            [branch("R1", "R", "A", "B", 1)],
+            /flutuante/
+        );
+    });
+
+    test("Rejeitar fonte de corrente sem retorno", function () {
+
+        expectError(
+            ["0", "A"],
+            [branch("I1", "I", "0", "A", 1)],
+            /flutuante/
+        );
+    });
+
+    test("Rejeitar resistência nula", function () {
+
+        expectError(
+            ["0", "A"],
+            [branch("R1", "R", "A", "0", 0)],
+            /positiva/
+        );
+    });
+
+    test("Rejeitar resistência negativa", function () {
+
+        expectError(
+            ["0", "A"],
+            [branch("R1", "R", "A", "0", -1)],
+            /positiva/
+        );
+    });
+
+    test("Rejeitar nó inexistente", function () {
+
+        expectError(
+            ["0", "A"],
+            [branch("R1", "R", "A", "B", 1)],
+            /inexistente/
+        );
+    });
+
+    test("Rejeitar fontes de tensão conflitantes", function () {
+
+        expectError(
+            ["0", "A"],
+            [
+                branch("V1", "V", "A", "0", 1),
+                branch("V2", "V", "A", "0", 2)
+            ],
+            /singular/
+        );
+    });
+
+    test("Rejeitar fontes de tensão redundantes", function () {
+
+        expectError(
+            ["0", "A"],
+            [
+                branch("V1", "V", "A", "0", 1),
+                branch("V2", "V", "A", "0", 1)
+            ],
+            /singular/
+        );
+    });
+
+    test("Rejeitar identificadores repetidos", function () {
+
+        expectError(
+            ["0", "A"],
+            [
+                branch("R1", "R", "A", "0", 2),
+                branch("R1", "R", "A", "0", 1)
+            ],
+            /repetido/
+        );
+    });
+
+    test("Rejeitar valor não finito", function () {
+
+        expectError(
+            ["0", "A"],
+            [
+                branch(
+                    "R1",
+                    "R",
+                    "A",
+                    "0",
+                    Infinity
+                )
+            ],
+            /inválido/
+        );
+    });
+
+    test("Rejeitar terminais no mesmo nó", function () {
+
+        expectError(
+            ["0", "A"],
+            [branch("R1", "R", "A", "A", 100)],
+            /mesmo nó/
+        );
+    });
+
+    test("Rejeitar nomes de nós repetidos", function () {
+
+        expectError(
+            ["0", "A", "A"],
+            [branch("R1", "R", "A", "0", 100)],
+            /repetidos/
+        );
+    });
+
+    test("Rejeitar circuito sem componentes", function () {
+
+        expectError(
+            ["0", "A"],
+            [],
+            /componente/
+        );
+    });
+
+    test("Regressão: corrente perdida por cancelamento", function () {
+        expectError(
+            ["0", "A", "B"],
+            [
+                branch("V1", "V", "A", "0", 1e12),
+                branch("R1", "R", "A", "B", 1),
+                branch("I1", "I", "B", "0", 1e-6)
+            ],
+            /Precisão insuficiente.*KCL/
+        );
+    });
+
+    test("Regressão: erro de 2,318% na corrente pequena", function () {
+        expectError(
+            ["0", "A", "B"],
+            [
+                branch("V1", "V", "A", "0", 1000),
+                branch("R1", "R", "A", "B", 0.001),
+                branch("I1", "I", "B", "0", 1e-9)
+            ],
+            /Precisão insuficiente.*KCL/
+        );
+    });
+
+    test("Regressão: restrição de tensão perdida", function () {
+        expectError(
+            ["0", "A", "B"],
+            [
+                branch("V1", "V", "A", "0", 1e12),
+                branch("V2", "V", "A", "B", 1e-6),
+                branch("R1", "R", "B", "0", 1e9)
+            ],
+            /Precisão insuficiente.*restrição de tensão/
+        );
+    });
+
+    test("Regressão: fontes canceladas em ambas as ordens", function () {
+        const p = branch("I1", "I", "0", "A", 1e16);
+        const q = branch("I2", "I", "0", "A", 1);
+        const r = branch("I3", "I", "0", "A", -1e16);
+        const resistor = branch("R1", "R", "A", "0", 1);
+
+        for (const order of [[p, q, r], [p, r, q]]) {
+            const result = solveCircuit(
+                ["0", "A"], [...order, resistor]
+            );
+            near(result.voltages.A, 1);
+            near(result.branches[3].current, 1);
+            near(result.totalPower, 0);
+        }
+    });
+
+    test("Regressão: pivô numericamente insuficiente", function () {
+        expectError(
+            ["0", "A"],
+            [
+                branch("V1", "V", "A", "0", 1),
+                branch("R1", "R", "A", "0", 1e-13)
+            ],
+            /numericamente mal condicionado/
+        );
+    });
+
+    test("Regressão: conversão decimal e underflow", function () {
+        near(parseNumber("0,002"), 0.002);
+        near(parseNumber("2e-3"), 0.002);
+        if (parseNumber("0e-400") !== 0) {
+            throw new Error("Zero explícito rejeitado.");
+        }
+        try {
+            parseNumber("1e-400");
+        } catch (error) {
+            if (/abaixo do intervalo/.test(error.message)) return;
+            throw error;
+        }
+        throw new Error("Underflow aceito.");
+    });
+
+    test("Regressão: divisor convencional com injeção", function () {
+        const result = solveCircuit(
+            ["0", "A", "B"],
+            [
+                branch("V1", "V", "A", "0", 10),
+                branch("R1", "R", "A", "B", 1000),
+                branch("R2", "R", "B", "0", 1000),
+                branch("I1", "I", "0", "B", 0.002)
+            ]
+        );
+        near(result.voltages.B, 6);
+        near(result.branches[1].current, 0.004);
+        near(result.branches[2].current, 0.006);
+        near(result.totalPower, 0);
+    });
+
+    return results;
+}
+
+
+/* ==========================================================
+   INTERFACE OFFLINE
+   ========================================================== */
+
+const $ = function (id) {
+    return document.getElementById(id);
+};
+
+const componentsTable = $("components");
+
+function createOption(label, value) {
+
+    const option = document.createElement("option");
+
+    option.textContent = label;
+    option.value = value;
+
+    return option;
+}
+
+function createInput(value, label) {
+
+    const input = document.createElement("input");
+
+    input.type = "text";
+    input.value = String(value);
+    input.autocomplete = "off";
+    input.spellcheck = false;
+
+    input.setAttribute("aria-label", label);
+
+    return input;
+}
+
+function setStatus(message, kind) {
+
+    const element = $("status");
+
+    element.className = (
+        "status" + (kind ? " " + kind : "")
+    );
+
+    element.textContent = message;
+}
+
+function markDirty() {
+
+    $("results").hidden = true;
+
+    setStatus(
+        "Circuito alterado. Execute novamente a simulação."
+    );
+}
+
+function addComponentRow(branch) {
+
+    const row = document.createElement("tr");
+
+    function addCell(element) {
+
+        const cell = document.createElement("td");
+
+        cell.appendChild(element);
+        row.appendChild(cell);
+    }
+
+    addCell(
+        createInput(
+            branch.id,
+            "Identificador do componente"
+        )
+    );
+
+    const typeSelect = document.createElement("select");
+
+    typeSelect.setAttribute(
+        "aria-label",
+        "Tipo de componente"
+    );
+
+    typeSelect.appendChild(
+        createOption("Resistor (Ω)", "R")
+    );
+
+    typeSelect.appendChild(
+        createOption("Fonte de tensão (V)", "V")
+    );
+
+    typeSelect.appendChild(
+        createOption("Fonte de corrente (A)", "I")
+    );
+
+    typeSelect.value = branch.type;
+
+    addCell(typeSelect);
+
+    addCell(
+        createInput(branch.a, "Nó A")
+    );
+
+    addCell(
+        createInput(branch.b, "Nó B")
+    );
+
+    addCell(
+        createInput(
+            branch.value,
+            "Valor do componente em unidades SI"
+        )
+    );
+
+    const remove = document.createElement("button");
+
+    remove.type = "button";
+    remove.className = "remove";
+    remove.textContent = "Remover";
+
+    remove.setAttribute(
+        "aria-label",
+        "Remover componente"
+    );
+
+    remove.addEventListener("click", function () {
+        row.remove();
+        markDirty();
+    });
+
+    addCell(remove);
+
+    row.addEventListener("input", markDirty);
+    row.addEventListener("change", markDirty);
+
+    componentsTable.appendChild(row);
+}
+
+function parseNumber(rawValue) {
+
+    const value = rawValue
+        .trim()
+        .replace(",", ".");
+
+    const numericPattern = (
+        /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
+    );
+
+    if (!numericPattern.test(value)) {
+        return NaN;
+    }
+
+    const parsed = Number(value);
+
+    // Uma mantissa não nula não pode se converter silenciosamente em 0.
+    if (parsed === 0 && /[1-9]/.test(value.split(/[eE]/)[0])) {
+        throw new Error(
+            "Valor não nulo abaixo do intervalo numérico representável."
+        );
+    }
+
+    return parsed;
+}
+function readCircuit() {
+
+    const nodes = $("nodes")
+        .value
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const branches = Array.from(
+        componentsTable.rows
+    ).map(function (row) {
+
+        const values = Array.from(row.cells)
+            .slice(0, 5)
+            .map(function (cell) {
+                return cell.firstElementChild
+                    .value
+                    .trim();
+            });
+
+        return {
+            id: values[0],
+            type: values[1],
+            a: values[2],
+            b: values[3],
+            value: parseNumber(values[4])
+        };
+    });
+
+    return {
+        nodes: nodes,
+        branches: branches
+    };
+}
+
+function formatNumber(value) {
+
+    if (value === 0) {
+        return "0";
+    }
+
+    const magnitude = Math.abs(value);
+
+    if (
+        magnitude < 0.000001 ||
+        magnitude >= 1000000000
+    ) {
+        return value.toExponential(6);
+    }
+
+    return Number(
+        value.toPrecision(8)
+    ).toLocaleString(
+        "pt-BR",
+        {
+            maximumSignificantDigits: 8
+        }
+    );
+}
+
+function appendResultRow(target, values) {
+
+    const row = document.createElement("tr");
+
+    for (const value of values) {
+
+        const cell = document.createElement("td");
+
+        cell.textContent = String(value);
+
+        row.appendChild(cell);
+    }
+
+    target.appendChild(row);
+}
+
+function simulate() {
+
+    $("results").hidden = true;
+
+    try {
+
+        const circuit = readCircuit();
+
+        const result = solveCircuit(
+            circuit.nodes,
+            circuit.branches
+        );
+
+        $("voltages").replaceChildren();
+        $("currents").replaceChildren();
+
+        for (const node of circuit.nodes) {
+
+            appendResultRow(
+                $("voltages"),
+                [
+                    node,
+                    formatNumber(result.voltages[node])
+                ]
+            );
+        }
+
+        for (const branch of result.branches) {
+
+            appendResultRow(
+                $("currents"),
+                [
+                    branch.id,
+                    formatNumber(branch.voltage),
+                    formatNumber(branch.current),
+                    formatNumber(branch.power)
+                ]
+            );
+        }
+
+        $("power-balance").textContent = (
+            "Balanço de potência (ΣP): " +
+            formatNumber(result.totalPower) +
+            " W"
+        );
+
+        setStatus(
+            "Solução numérica calculada.",
+            "success"
+        );
+
+        $("results").hidden = false;
+
+    } catch (error) {
+
+        setStatus(
+            error.message,
+            "error"
+        );
+    }
+}
+
+function loadSelectedExample() {
+
+    const example = EXAMPLES[
+        $("example").value
+    ];
+
+    if (!example) {
+        return;
+    }
+
+    $("nodes").value = example.nodes.join(" ");
+
+    componentsTable.replaceChildren();
+
+    for (const branch of example.branches) {
+        addComponentRow(branch);
+    }
+
+    markDirty();
+    simulate();
+}
+
+function clearCircuit() {
+
+    $("nodes").value = "0";
+
+    componentsTable.replaceChildren();
+
+    markDirty();
+}
+
+function addEmptyComponent() {
+
+    if (componentsTable.rows.length >= 200) {
+
+        setStatus(
+            "Limite de 200 componentes atingido.",
+            "error"
+        );
+
+        return;
+    }
+
+    const usedIDs = new Set(
+        Array.from(
+            componentsTable.rows
+        ).map(function (row) {
+            return row.cells[0]
+                .firstElementChild
+                .value
+                .trim();
+        })
+    );
+
+    let index = 1;
+
+    while (usedIDs.has("R" + index)) {
+        index++;
+    }
+
+    addComponentRow({
+        id: "R" + index,
+        type: "R",
+        a: "",
+        b: "0",
+        value: 1000
+    });
+
+    markDirty();
+
+    componentsTable
+        .lastElementChild
+        .cells[2]
+        .firstElementChild
+        .focus();
+}
+
+function displayTests() {
+
+    const tests = runNumericalTests();
+
+    const passed = tests.filter(
+        function (test) {
+            return test.passed;
+        }
+    ).length;
+
+    const target = $("test-list");
+    const status = $("test-status");
+
+    target.replaceChildren();
+
+    for (const test of tests) {
+
+        const item = document.createElement("li");
+
+        item.className = (
+            test.passed
+                ? "test-pass"
+                : "test-fail"
+        );
+
+        item.textContent = (
+            (test.passed ? "PASSOU — " : "FALHOU — ") +
+            test.name +
+            (test.error ? ": " + test.error : "")
+        );
+
+        target.appendChild(item);
+    }
+
+    status.className = (
+        "status " +
+        (passed === tests.length ? "success" : "error")
+    );
+
+    status.textContent = (
+        passed + " de " +
+        tests.length +
+        " testes passaram."
+    );
+}
+
+/* Inicialização da página */
+
+for (const name of Object.keys(EXAMPLES)) {
+    $("example").appendChild(
+        createOption(name, name)
+    );
+}
+
+$("load-example").addEventListener(
+    "click",
+    loadSelectedExample
+);
+
+$("clear").addEventListener(
+    "click",
+    clearCircuit
+);
+
+$("add-component").addEventListener(
+    "click",
+    addEmptyComponent
+);
+
+$("simulate").addEventListener(
+    "click",
+    simulate
+);
+
+$("run-tests").addEventListener(
+    "click",
+    displayTests
+);
+
+$("nodes").addEventListener(
+    "input",
+    markDirty
+);
+
+loadSelectedExample();
+
+</script>
+
+</body>
+</html>

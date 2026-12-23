@@ -1,0 +1,3 @@
+# Laboratório de Circuitos CC — v0.2 experimental
+Simulador educacional local de circuitos lineares em corrente contínua, com resistores e fontes ideais independentes. Sem CA, transitórios ou componentes reativos. Abra circuito-cc-v0.2-em-edicao.html no navegador; alterações se perdem ao recarregar.
+No Edge: 27/27 testes internos passaram; 12 V e 6 ohms deram 2 A. Um caso extremo foi rejeitado por precisão insuficiente. Verificações pontuais não certificam os resultados; circuitos válidos podem ser rejeitados. Não use em decisões ou instalações reais.
